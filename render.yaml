@@ -1,0 +1,19 @@
+services:
+  - type: web
+    name: kyurag
+    runtime: docker
+    plan: free
+    region: singapore
+    autoDeployTrigger: "off"
+    healthCheckPath: /health
+    envVars:
+      - key: KYURAG_HOSTED
+        value: "1"
+      - key: KYURAG_PASSWORD
+        generateValue: true
+      - key: SEARCH
+        value: keyword
+      - key: PROVIDER
+        value: gemini
+      - key: GEMINI_API_KEY
+        sync: false

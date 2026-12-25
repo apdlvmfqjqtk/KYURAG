@@ -2,14 +2,16 @@
 
 import os
 import re
+import secrets
 from collections import Counter
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
-from typing import Literal
+from typing import Annotated, Literal
 
 from dotenv import dotenv_values
-from fastapi import FastAPI, HTTPException, Query
+from fastapi import Depends, FastAPI, HTTPException, Query, Request
 from fastapi.responses import FileResponse
+from fastapi.security import HTTPBasic, HTTPBasicCredentials
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -45,8 +47,37 @@ class Question(BaseModel):
     scope: Literal["all", "guide", "notice", "schedule", "files"] = "all"
 
 
+def hosted_access():
+    if os.environ.get("KYURAG_HOSTED") != "1":
+        return []
+    password = os.environ.get("KYURAG_PASSWORD", "").strip()
+    if not password or not password.isascii():
+        raise ValueError("호스팅에는 KYURAG_PASSWORD 설정이 필요합니다.")
+
+    def require_login(
+        request: Request,
+        credentials: Annotated[
+            HTTPBasicCredentials | None, Depends(HTTPBasic(auto_error=False))
+        ],
+    ):
+        if request.url.path == "/health" and request.method == "GET":
+            return
+        if not (
+            credentials
+            and credentials.username == "kyurag"
+            and secrets.compare_digest(credentials.password.encode(), password.encode())
+        ):
+            raise HTTPException(
+                401,
+                "로그인이 필요합니다.",
+                headers={"WWW-Authenticate": 'Basic realm="KYURAG"'},
+            )
+
+    return [Depends(require_login)]
+
+
 def create_app(provider=None, search=None, today=None):
-    app = FastAPI(title="KYURAG", version="2.0")
+    app = FastAPI(title="KYURAG", version="2.0", dependencies=hosted_access())
     engine = Search(search or settings().get("SEARCH", "auto"))
     app.state.engine = engine
 

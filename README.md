@@ -141,7 +141,7 @@ macOS와 Linux에서는 위 경로의 `.venv\Scripts\python.exe`를 `.venv/bin/p
 
 ## 웹사이트 배포
 
-`main`에 푸시하면 [GitHub Actions](.github/workflows/pages.yml)가 공개용 자료를 검사한 뒤 `_site`만 배포합니다. [GitHub Pages](https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages)는 정적 호스팅입니다. 공개 버전은 Web Worker에서 검색하므로 Python 서버와 생성 모델이 없어도 동작합니다. 게시판을 실시간으로 조회하지 않으며, 자료를 갱신한 후 다시 배포해야 합니다.
+`main`에 푸시하면 [GitHub Actions](.github/workflows/pages.yml)가 공개용 자료를 검사하고 60문항을 다시 채점합니다. 필수 사실이 빠지거나 지정 출처 등 전체 기준에서 두 건 이상 실패하면 배포를 중단합니다. [GitHub Pages](https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages)에는 `_site`만 올라갑니다. 공개 버전은 브라우저에서 검색하므로 Python 서버와 생성 모델이 없어도 동작합니다. 학교 게시판을 실시간으로 조회하지 않으며, 자료를 갱신한 후 다시 배포해야 합니다.
 
 ```powershell
 python -m kyurag.pages
@@ -149,6 +149,16 @@ python -m http.server 8789 --bind 127.0.0.1 --directory _site
 ```
 
 자료 관리자는 로컬 원본 3개를 갱신한 후 `python -m kyurag.publish`로 공개용 압축 파일을 만들고 `python -m kyurag.browser_vectors`로 관련 자료 벡터를 만듭니다. 휴대전화, 개인 메일과 일부 식별번호를 정규식으로 가리므로 배포 전에 직접 검토하세요. `attachments/`, `.env`, `cache/`, 원본 JSON 파일은 저장소에 추가하지 않습니다. 원본이 없는 새 복제본에서도 기존 공개용 압축 파일로 실행할 수 있습니다.
+
+### 선택 사항 · Gemini 서버
+
+[Render에서 별도 서버 만들기](https://render.com/deploy?repo=https://github.com/apdlvmfqjqtk/KYURAG) · [배포 설정](render.yaml) · [무료 인스턴스 제한](https://render.com/docs/free)
+
+공개 사이트와 별개로 Gemini에 질문할 수 있는 개인용 FastAPI 서버 설정입니다. Render 무료 인스턴스의 메모리 한도에 맞춰 키워드 검색을 사용합니다. 유휴 시간이 길면 다음 접속 때 서버가 다시 시작됩니다. Gemini 사용량과 요금은 호스팅과 별개입니다.
+
+1. Render에 로그인하고 위 링크에서 요금제가 Free인지 확인합니다. 비밀 환경변수 `GEMINI_API_KEY`에 키를 입력합니다. 소스나 프런트엔드에 키를 넣지 마세요.
+2. 배포 후 Render의 Environment에서 자동 생성한 `KYURAG_PASSWORD`를 확인합니다. 서버의 HTTPS 주소를 열고 사용자 이름 `kyurag`와 이 비밀번호로 로그인합니다. 다른 사람이 키를 사용하지 못하도록 Render 설정에서는 로그인이 필요합니다.
+3. 상단 자료 수를 눌러 답변 설정을 확인합니다. 질문과 검색된 자료가 Gemini에 전달될 수 있습니다. 인용 검증에 실패하면 원문 발췌로 전환됩니다.
 
 ## 개발
 

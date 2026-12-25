@@ -17,6 +17,12 @@ Windows 11 환경의 Python 3.11에서 고정된 60문항과 동일한 자료를
 
 Pages의 공개용 글꼴은 첫 화면에 필요한 문자만 담아 2,057,688바이트에서 약 76KB로 줄였다. 나머지 문자는 기기 기본 글꼴을 사용한다. 브라우저 버전의 응답 시간은 네트워크와 기기에 따라 달라진다.
 
+## 공개 주소에서 확인한 결과
+
+2026년 12월 25일 [배포 사이트](https://apdlvmfqjqtk.github.io/KYURAG/)를 Windows의 Chromium으로 열고 390px 화면에서 실제 검색 워커에 60개 질문을 보냈다. 첫 질문은 자료 다운로드와 색인 준비를 포함해 157.4ms가 걸렸다. 이후 59개 질문은 중앙값 2.38ms, 95번째 백분위수 8.27ms였다. 브라우저 안에서 질문을 보내고 결과를 받기까지의 시간으로 화면 렌더링을 제외한다. 한 환경에서 한 차례 측정한 결과다.
+
+[채점 결과](pages-accuracy.md)는 59/60이다. 동계 단축근무 문제는 첫 출처가 지정된 기숙사 공지 대신 일반 공지였다. 두 공지 모두 오전 9시부터 오후 5시까지로 안내한다. 화면 너비 320, 390, 500, 768, 1440px에서 공지 검색, 저장, 학사일정, 질문, 출처 열기와 대화 복원을 확인했다.
+
 ## 재현
 
 저장소 루트에서 개발 의존성과 E5 모델을 준비한 뒤 실행한다. Node.js 22 이상과 Playwright를 사용하면 실제 배포 사이트도 확인할 수 있다.
@@ -26,6 +32,8 @@ python tools/perf.py --mode keyword
 python tools/perf.py --mode hybrid
 python -m kyurag.pages
 node tests/browser-eval.mjs
-python -m tests.grade_browser
+python -m tests.grade_browser --check
+node tests/browser-eval.mjs https://apdlvmfqjqtk.github.io/KYURAG/
+python -m tests.grade_browser --check
 node tests/ui.cjs https://apdlvmfqjqtk.github.io/KYURAG/
 ```

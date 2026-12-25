@@ -7,10 +7,7 @@ from collections import Counter
 from datetime import date
 from pathlib import Path
 
-from dotenv import load_dotenv
-
 from .catalog import ROOT
-from .generation import configured
 from .search import Search
 
 TODAY = date(2026, 12, 25)
@@ -99,6 +96,10 @@ def write_report(results, search, provider, model, path):
 
 
 def main():
+    from dotenv import load_dotenv
+
+    from .generation import configured
+
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--provider", choices=("local", "gemini"), default="local")
     parser.add_argument("--search", choices=("keyword", "hybrid"), default="hybrid")

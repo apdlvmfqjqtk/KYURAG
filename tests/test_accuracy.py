@@ -4,6 +4,17 @@ from kyurag.evaluate import evaluate_case
 
 
 class Accuracy(TestCase):
+    def test_publish_gate_preserves_facts_and_source_accuracy(self):
+        from tests.grade_browser import meets_baseline
+
+        passed = {"facts": True, "pass": True}
+        other_source = {"facts": True, "pass": False}
+        wrong = {"facts": False, "pass": False}
+        self.assertTrue(meets_baseline([passed] * 59 + [other_source]))
+        self.assertFalse(meets_baseline([passed] * 58 + [other_source] * 2))
+        self.assertFalse(meets_baseline([passed] * 59 + [wrong]))
+        self.assertFalse(meets_baseline([passed] * 59))
+
     def test_must_match_facts_source_and_engine(self):
         case = ["이미지", "기숙사 벌점", "290778", ["벌점12점"]]
         result = {

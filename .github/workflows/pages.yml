@@ -21,8 +21,16 @@ jobs:
           persist-credentials: false
       - name: Check public data and build
         run: |
-          python3 -m unittest tests.test_public tests.test_pages
+          python3 -m unittest tests.test_public tests.test_pages tests.test_accuracy
           python3 -m kyurag.pages
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - name: Verify answers and sources
+        run: |
+          node tests/browser-eval.mjs
+          python3 -m tests.grade_browser --check
+          cat .local/pages.md >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-pages-artifact@v4
         with:
           path: _site
