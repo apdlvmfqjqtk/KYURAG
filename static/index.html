@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="description" content="건양대학교 공지와 학사일정, 첨부파일에서 필요한 내용을 찾아 학교 원문과 함께 확인하세요." />
+    <meta name="referrer" content="no-referrer" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="theme-color" content="#008461" />
+    <title>KYURAG · 건양대 공지 도우미</title>
+    <link rel="icon" href="/static/mark.svg" type="image/svg+xml" />
+    <link rel="preload" href="/static/vendor/font.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="/static/style.css" />
+    <script type="module" src="/static/app.js"></script>
+  </head>
+  <body>
+    <div id="shade"></div>
+    <aside id="sidebar" aria-label="사이드바">
+      <div class="brand">
+        <button data-view="chat" aria-label="KYURAG 홈">
+          <img src="/static/mark.svg" alt="" />KYU<span>RAG</span>
+        </button>
+        <button id="close-menu" class="icon-btn" aria-label="메뉴 닫기" data-icon="x"></button>
+      </div>
+      <button class="new" id="new"><i data-icon="plus"></i>새 대화<kbd>Ctrl K</kbd></button>
+      <nav>
+        <button data-view="chat" class="selected"><i data-icon="messages-square"></i>AI 채팅</button>
+        <button data-view="notices"><i data-icon="megaphone"></i>공지사항</button>
+        <button data-view="calendar"><i data-icon="calendar-days"></i>학사일정</button>
+        <button data-view="saved">
+          <i data-icon="bookmark"></i>저장한 자료<span id="saved-count"></span>
+        </button>
+      </nav>
+      <section class="history">
+        <div class="history-head">
+          <h2>최근 대화</h2>
+          <button
+            class="icon-btn"
+            id="clear"
+            aria-label="대화 기록 지우기"
+            title="대화 기록 지우기"
+            data-icon="trash-2"
+          ></button>
+        </div>
+        <div id="history"></div>
+      </section>
+      <div class="aside-bottom">
+        <a href="https://www.konyang.ac.kr/kor.do" target="_blank" rel="noopener noreferrer">
+          <i data-icon="school"></i>건양대학교 홈페이지<i data-icon="arrow-up-right"></i>
+        </a>
+        <button id="help"><i data-icon="circle-help"></i>이용 안내</button>
+      </div>
+    </aside>
+    <main>
+      <header>
+        <button
+          id="menu"
+          class="icon-btn"
+          data-icon="panel-left"
+          aria-controls="sidebar"
+          aria-label="사이드바 열기 또는 닫기"
+        ></button>
+        <div class="divider"></div>
+        <span id="view-name">AI 채팅</span>
+        <button id="status" title="검색 자료 정보">
+          <span class="dot"></span><span id="coverage">자료 확인 중</span><i data-icon="chevron-down"></i>
+        </button>
+        <button
+          class="icon-btn"
+          id="theme"
+          title="테마 전환"
+          aria-label="테마 전환"
+          data-icon="moon"
+        ></button>
+      </header>
+      <div id="scroll">
+        <div class="wrap" id="workspace">
+          <section id="home">
+            <div class="hero">
+              <img src="/static/campus.svg" alt="" class="campus" />
+              <div class="intro">
+                <h1><span>건양대 생활,</span><br />무엇이 궁금하세요?</h1>
+                <p>학교 공지와 학사일정에서 답을 찾아드려요.</p>
+              </div>
+            </div>
+            <div id="home-input"></div>
+            <div id="suggestions"></div>
+            <section class="latest">
+              <div class="section-head">
+                <h2><i data-icon="megaphone"></i>최근 공지사항</h2>
+                <button data-view="notices">전체 보기<i data-icon="arrow-right"></i></button>
+              </div>
+              <div id="latest"></div>
+            </section>
+          </section>
+          <section id="conversation" hidden aria-live="polite"></section>
+          <section id="notices" hidden>
+            <h1>공지사항</h1>
+            <div class="searchbar">
+              <i data-icon="search"></i
+              ><input
+                id="filter"
+                type="search"
+                placeholder="공지 제목 검색"
+                maxlength="100"
+                aria-label="공지 제목 검색"
+              />
+            </div>
+            <div id="filters"></div>
+            <div id="list-count" aria-live="polite"></div>
+            <div id="results"></div>
+            <div id="pager"></div>
+          </section>
+          <section id="saved" hidden>
+            <h1>저장한 자료</h1>
+            <div id="saved-list"></div>
+          </section>
+          <section id="calendar" hidden>
+            <h1>학사일정</h1>
+            <div id="months"></div>
+            <div id="agenda"></div>
+          </section>
+        </div>
+        <footer id="foot">
+          KYURAG는 건양대학교 비공식 서비스입니다. 정확한 내용은 학교 원문을 확인해 주세요.
+        </footer>
+      </div>
+      <div id="dock" class="wrap" hidden></div>
+    </main>
+    <form id="composer">
+      <textarea
+        aria-label="질문 입력"
+        placeholder="학교생활에 대해 자유롭게 물어보세요"
+        rows="2"
+        maxlength="500"
+        required
+      ></textarea>
+      <div class="tools">
+        <label class="scope"
+          ><i data-icon="book-open"></i> <span id="scope-name">전체 자료</span
+          ><i data-icon="chevron-down"></i>
+          <select id="scope" aria-label="검색 범위">
+            <option value="all">전체 자료</option>
+            <option value="notice">공지사항</option>
+            <option value="guide">학교 안내</option>
+            <option value="schedule">학사일정</option>
+            <option value="files">이미지·첨부</option>
+          </select>
+        </label>
+        <span id="counter"></span>
+        <button id="send" title="질문 보내기" aria-label="질문 보내기" data-icon="arrow-up"></button>
+      </div>
+    </form>
+    <dialog id="modal" aria-labelledby="modal-title"></dialog>
+    <div id="toast" role="status"></div>
+  </body>
+</html>

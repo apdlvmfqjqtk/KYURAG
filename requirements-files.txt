@@ -1,0 +1,7 @@
+-r requirements-vector.txt
+pypdfium2>=4.30,<6
+olefile>=0.47
+defusedxml>=0.7,<1
+pillow>=11.3,<14
+rapidocr==3.10.1
+pyvips[binary]>=3,<4

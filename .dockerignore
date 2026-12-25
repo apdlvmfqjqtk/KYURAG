@@ -1,0 +1,9 @@
+*
+!app.py
+!requirements.txt
+!kyurag/
+!static/
+!data/
+data/*.json
+**/__pycache__/
+**/*.tmp

@@ -1,0 +1,5 @@
+-r requirements-files.txt
+reportlab>=4,<5
+ruff>=0.12,<1
+psutil>=6,<8
+fonttools[woff]>=4.55,<5
