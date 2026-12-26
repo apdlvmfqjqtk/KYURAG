@@ -53,7 +53,10 @@ def grams(text):
 
 class Search:
     def __init__(self, mode="auto", include_files=True):
-        self.docs = {d["id"]: d for d in documents(include_files=include_files)}
+        self.docs = {
+            d["id"]: d
+            for d in documents(include_files=include_files, published=mode == "cloud")
+        }
         self.units = {d["id"]: d for d in search_units(self.docs.values())}
         self.notices = sorted(
             (d for d in self.docs.values() if d["kind"] == "notice"),
@@ -84,6 +87,10 @@ class Search:
         self.events.sort(key=lambda item: item["start"])
         self.latest = self.notices[0]["date"] if self.notices else None
         self.vectors = None
+        if mode == "cloud":
+            from .cloud import CloudVectors
+
+            self.vectors = CloudVectors(self.docs.values())
         if mode == "hybrid" or (mode == "auto" and VECTOR_DB.exists()):
             try:
                 from .vectors import Vectors
@@ -369,7 +376,15 @@ def generated_or_local(generate, question, hits, today, local):
     result = generate(question, hits, today)
     if result and "answer" in result:
         return result
-    return {**local, "fallback": (result or {}).get("fallback", "api_error")}
+    return {
+        **local,
+        "fallback": (result or {}).get("fallback", "api_error"),
+        **(
+            {"retry_after": result["retry_after"]}
+            if result and result.get("retry_after")
+            else {}
+        ),
+    }
 
 
 def response(answer, docs=(), related=(), mode="local"):

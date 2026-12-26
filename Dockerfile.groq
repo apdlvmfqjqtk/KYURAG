@@ -1,0 +1,14 @@
+FROM python:3.12-slim
+ENV PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1 PORT=10000 OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
+WORKDIR /app
+COPY requirements.txt requirements-cloud.txt ./
+RUN pip install --no-cache-dir -r requirements-cloud.txt && useradd --create-home kyu
+COPY kyurag kyurag
+RUN python -m kyurag.cloud download
+COPY app.py .
+COPY data data
+COPY static static
+USER kyu
+ENV SEARCH=cloud PROVIDER=groq KYURAG_PUBLIC=1
+EXPOSE 10000
+CMD ["sh","-c","exec python -m uvicorn app:app --host 0.0.0.0 --port \"$PORT\" --no-access-log"]

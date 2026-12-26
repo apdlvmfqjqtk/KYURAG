@@ -10,6 +10,7 @@ from typing import Annotated, Literal
 
 from dotenv import dotenv_values
 from fastapi import Depends, FastAPI, HTTPException, Query, Request
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from fastapi.security import HTTPBasic, HTTPBasicCredentials
 from fastapi.staticfiles import StaticFiles
@@ -17,6 +18,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from kyurag.catalog import ROOT, summary
 from kyurag.generation import configured
+from kyurag.public import PublicGenerator
 from kyurag.search import Search, compact
 
 OBJECTS = ROOT / "cache/media/objects"
@@ -78,6 +80,14 @@ def hosted_access():
 
 def create_app(provider=None, search=None, today=None):
     app = FastAPI(title="KYURAG", version="2.0", dependencies=hosted_access())
+    public = PublicGenerator() if os.environ.get("KYURAG_PUBLIC") == "1" else None
+    if public:
+        app.add_middleware(
+            CORSMiddleware,
+            allow_origins=["https://apdlvmfqjqtk.github.io"],
+            allow_methods=["GET", "POST"],
+            allow_headers=["Content-Type"],
+        )
     engine = Search(search or settings().get("SEARCH", "auto"))
     app.state.engine = engine
 
@@ -166,7 +176,7 @@ def create_app(provider=None, search=None, today=None):
             payload.question,
             payload.scope,
             today or datetime.now(KST).date(),
-            generator,
+            public.bind(generator) if public and generator else generator,
         )
         if requested != "local" and not generator and result["sources"]:
             result["fallback"] = "not_configured"

@@ -16,12 +16,14 @@ DEFAULTS = {
 }
 SCHEMA = {
     "type": "object",
+    "additionalProperties": False,
     "properties": {
         "answer": {"type": "string"},
         "citations": {
             "type": "array",
             "items": {
                 "type": "object",
+                "additionalProperties": False,
                 "properties": {"id": {"type": "integer"}, "quote": {"type": "string"}},
                 "required": ["id", "quote"],
             },
@@ -44,7 +46,7 @@ def configured(provider, settings=None):
     return Generator(provider, key, env.get("MODEL") or default)
 
 
-def checked_answer(text, context, hits):
+def checked_answer(text, context, hits, provider="gemini"):
     result = json.loads(text)
     if not isinstance(result, dict):
         raise TypeError("answer")
@@ -97,7 +99,7 @@ def checked_answer(text, context, hits):
 
     if not dates(answer) <= dates(" ".join(evidence)):
         raise ValueError("unsupported_date")
-    out = response(answer.strip(), [doc for doc, _ in sources], mode="gemini")
+    out = response(answer.strip(), [doc for doc, _ in sources], mode=provider)
     for src, (_, quote) in zip(out["sources"], sources):
         src["quote"] = quote
     return out
@@ -106,6 +108,13 @@ def checked_answer(text, context, hits):
 class Generator:
     def __init__(self, provider, key, model, client=httpx):
         self.provider, self.key, self.model, self.client = provider, key, model, client
+
+    @property
+    def structured(self):
+        return self.provider == "gemini" or (
+            self.provider == "groq"
+            and self.model in ("openai/gpt-oss-120b", "openai/gpt-oss-20b")
+        )
 
     def generate(self, system, prompt):
         if self.provider == "gemini":
@@ -130,7 +139,22 @@ class Generator:
                     {"role": "system", "content": system},
                     {"role": "user", "content": prompt},
                 ],
+                "temperature": 0,
+                "max_completion_tokens": 1100,
             }
+            if self.structured:
+                payload.update(
+                    reasoning_effort="low",
+                    include_reasoning=False,
+                    response_format={
+                        "type": "json_schema",
+                        "json_schema": {
+                            "name": "grounded_answer",
+                            "strict": True,
+                            "schema": SCHEMA,
+                        },
+                    },
+                )
         else:
             url = "https://api.anthropic.com/v1/messages"
             headers = {"x-api-key": self.key, "anthropic-version": "2023-06-01"}
@@ -162,17 +186,22 @@ class Generator:
 과거 일정을 지금 신청할 수 있는 것처럼 표현하지 마세요. 게시일을 신청일로 사용하지 마세요.
 OCR은 글자와 숫자가 틀릴 수 있습니다. 불확실한 내용을 추정하지 마세요.
 근거가 없으면 답변에 확인할 수 없다고 쓰고 원문을 안내하세요. 링크나 마크다운을 쓰지 마세요."""
-        if self.provider == "gemini":
+        if self.structured:
             system += """
 answer에 답변을, citations에 실제로 인용한 자료의 번호(id)와 본문에서 그대로 복사한 연속 구절(quote)을 적으세요.
 구절은 각각 6~300자이며 답변의 숫자와 날짜를 모두 포함해야 합니다. 원문의 연도와 숫자를 바꾸지 마세요.
+첫 자료가 질문에 답하면 그 자료를 우선하고, 다른 모집 기간과 마감 시각을 섞지 마세요.
+여러 조건을 물으면 모두 포함하세요. 요청한 범위와 직접 관련된 내용만 답하고 날짜와 시각, 단위, 고유명사는 원문대로 쓰세요.
 자료 번호는 본문에 쓰지 마세요. 인용할 근거가 전혀 없다면 citations는 빈 배열입니다."""
         else:
             system += "\n마지막 줄에 실제 참고한 번호를 [출처: 1, 2] 형식으로 적으세요."
         context = []
         chosen = []
         for d in hits:
-            body = d.get("grounding") or grounding_excerpt(d, question)
+            if self.provider == "groq" and len(context) >= 2:
+                break
+            limit = (1450 if not context else 680) if self.provider == "groq" else 1500
+            body = d.get("grounding") or grounding_excerpt(d, question, limit)
             if not body:
                 continue
             chosen.append(d)
@@ -192,8 +221,8 @@ answer에 답변을, citations에 실제로 인용한 자료의 번호(id)와 �
                 system,
                 json.dumps({"질문": question, "자료": context}, ensure_ascii=False),
             )
-            if self.provider == "gemini":
-                return checked_answer(text, context, chosen)
+            if self.structured:
+                return checked_answer(text, context, chosen, self.provider)
             match = re.fullmatch(
                 r"(.+?)\s*\[출처\s*:\s*(\d{1,2}(?:\s*,\s*\d{1,2})*)\s*]\s*",
                 text,
@@ -209,13 +238,18 @@ answer에 답변을, citations에 실제로 인용한 자료의 번호(id)와 �
             )
         except httpx.HTTPStatusError as exc:
             code = exc.response.status_code
+            if code == 429:
+                retry = exc.response.headers.get("retry-after", "")
+                return {
+                    "fallback": "quota",
+                    "retry_after": int(retry) if retry.isdecimal() else 60,
+                }
             return {
                 "fallback": {
                     400: "api_request",
                     401: "credentials",
                     403: "credentials",
                     404: "model",
-                    429: "quota",
                 }.get(code, "api_error")
             }
         except httpx.HTTPError:

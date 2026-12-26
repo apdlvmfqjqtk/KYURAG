@@ -7,8 +7,6 @@ from functools import lru_cache
 
 import numpy as np
 import onnxruntime as ort
-from huggingface_hub import hf_hub_download
-from tokenizers import Tokenizer
 
 from .catalog import VECTOR_DB, documents, search_units
 
@@ -18,6 +16,9 @@ REVISION = "614241f622f53c4eeff9890bdc4f31cfecc418b3"
 
 @lru_cache(maxsize=2)
 def encoder(local_only):
+    from huggingface_hub import hf_hub_download
+    from tokenizers import Tokenizer
+
     def model_file(name):
         return hf_hub_download(
             MODEL, "onnx/" + name, revision=REVISION, local_files_only=local_only
@@ -105,6 +106,9 @@ class Vectors:
         self.ids = [p[0] for p in pairs]
         self.matrix = np.array([p[1] for p in pairs])
         self.passages = [p[2] for p in pairs]
+        self.map_offsets()
+
+    def map_offsets(self):
         self.offsets = {}
         for i, key in enumerate(self.ids):
             self.offsets.setdefault(key, []).append(i)
@@ -112,10 +116,13 @@ class Vectors:
     def score(self, question):
         return {key: value for key, (value, _) in self.rank(question).items()}
 
+    def query(self, question):
+        return encode(["query: " + question], local_only=True)[0]
+
     def rank(self, question, candidates=None):
         if not self.ids or (candidates is not None and not candidates):
             return {}
-        query = encode(["query: " + question], local_only=True)[0]
+        query = self.query(question)
         if candidates is not None:
             # 후보가 적을 때는 필요한 문단만 복사해 한 번에 연산한다.
             indices = [i for key in candidates for i in self.offsets.get(key, ())]
