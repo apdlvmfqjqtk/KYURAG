@@ -416,17 +416,17 @@ function source(doc, excerpt = '') {
 
 function answerNote(result) {
   const reason = {
-    not_configured: 'API 키 미설정',
-    invalid_citation: '인용 검증 실패',
-    credentials: '인증 실패',
-    quota: '호출 한도 초과',
-    daily_quota: '일일 한도 도달',
-    api_request: '요청 설정 오류',
-    network: '연결 오류',
-    model: '모델 설정 오류',
+    not_configured: '서버에 AI 키가 설정되지 않아',
+    invalid_citation: 'AI 답변의 인용문이나 숫자를 확인할 수 없어',
+    credentials: 'AI 서비스 인증에 실패해',
+    quota: 'AI 호출 한도에 도달해',
+    daily_quota: '오늘의 AI 호출 한도에 도달해',
+    api_request: 'AI 서비스가 요청을 처리하지 못해',
+    network: '서버 연결 오류로',
+    model: '선택한 AI 모델을 사용할 수 없어',
   }
   if (result.fallback)
-    return `<p class="reason">${reason[result.fallback] || '모델 응답 오류'}로 검색한 원문을 표시합니다.</p>`
+    return `<p class="reason">${reason[result.fallback] || 'AI 답변을 가져오지 못해'} 검색한 원문을 표시합니다.</p>`
   if (result.mode !== 'local' && result.sources.some((s) => s.evidence?.method === 'ocr'))
     return '<p class="reason">이미지에서 읽은 날짜와 숫자는 원본과 대조해 주세요.</p>'
   return ''
