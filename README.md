@@ -16,7 +16,9 @@
 
 [Render 무료 웹 서비스](https://render.com/docs/free)에 `Dockerfile.groq`를 배포합니다. `GROQ_API_KEY`는 Render 환경변수로만 입력합니다. 모델은 `openai/gpt-oss-120b`, 검색 방식은 `cloud`입니다. 서버가 절전 상태이면 첫 질문에 시간이 걸릴 수 있습니다. 같은 날 같은 질문과 근거에 대한 검증된 답을 메모리에서 재사용하며 AI 호출 시도는 서버 프로세스 기준 분당 8회, 24시간당 90회로 제한합니다. 서버 재시작 시 초기화되며 [Groq 계정 한도](https://console.groq.com/docs/rate-limits)도 별도로 적용됩니다.
 
-서버 상태에서 `llm_mode`가 `groq`인지 확인한 뒤 다음 명령을 사용합니다. 첫 명령은 실제 무료 호출량을 사용합니다. 중단 시 같은 명령에 `--resume`을 추가합니다. 결과는 `cache/live-groq.json`과 `cache/live-groq.md`에 기록됩니다. 사용자가 보는 사이트의 응답과 인용문은 두 번째 명령으로 검사합니다.
+서버 상태에서 `llm_mode`가 `groq`인지 확인한 뒤 저장소 관리자는 [Groq 실응답 평가](https://github.com/apdlvmfqjqtk/KYURAG/actions/workflows/groq.yml)에서 **Run workflow**를 눌러 60문항을 채점할 수 있습니다. 완료되면 Summary에 점수가 표시되고 Artifacts의 `groq-evaluation`에서 문항별 답변을 확인할 수 있습니다. GitHub에 키를 입력할 필요가 없습니다. 이 검사는 무료 API 호출량을 사용하므로 자동 배포와 별도로 실행합니다.
+
+로컬에서도 아래 명령으로 같은 공개 서버를 검사할 수 있습니다. 중단 시 첫 명령에 `--resume`을 추가합니다. 결과는 `cache/live-groq.json`과 `cache/live-groq.md`에 기록됩니다. 사용자가 보는 사이트의 응답과 인용문은 두 번째 명령으로 검사합니다.
 
 ```powershell
 python -m kyurag.groq_eval

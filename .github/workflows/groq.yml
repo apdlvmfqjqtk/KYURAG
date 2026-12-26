@@ -1,0 +1,33 @@
+name: Groq 실응답 평가
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: groq-live
+  cancel-in-progress: false
+
+jobs:
+  evaluate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Install HTTP client
+        run: python3 -m pip install 'httpx>=0.27,<1'
+      - name: Evaluate public server
+        run: |
+          python3 -u -m kyurag.groq_eval
+          head -n 9 cache/live-groq.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Save answers
+        uses: actions/upload-artifact@v4
+        with:
+          name: groq-evaluation
+          path: cache/live-groq.md
+          if-no-files-found: error
+          retention-days: 14
