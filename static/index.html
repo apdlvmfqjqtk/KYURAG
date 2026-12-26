@@ -146,9 +146,13 @@
             <option value="files">이미지·첨부</option>
           </select>
         </label>
+        <button type="button" id="groq" role="switch" aria-label="Groq AI로 답변" aria-checked="true" hidden>
+          <span aria-hidden="true"></span>Groq AI
+        </button>
         <span id="counter"></span>
         <button id="send" title="질문 보내기" aria-label="질문 보내기" data-icon="arrow-up"></button>
       </div>
+      <p id="privacy" hidden></p>
     </form>
     <dialog id="modal" aria-labelledby="modal-title"></dialog>
     <div id="toast" role="status"></div>

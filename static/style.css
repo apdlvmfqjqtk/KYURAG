@@ -514,6 +514,50 @@ input::placeholder {
   opacity: 0;
   cursor: pointer;
 }
+#groq {
+  border-radius: 9px;
+  gap: 7px;
+  padding: 0 8px;
+  height: 34px;
+  color: var(--sub);
+  font-weight: 600;
+  font-size: 13px;
+  white-space: nowrap;
+}
+#groq[aria-checked='true'] {
+  color: var(--green);
+  background: var(--soft, var(--side));
+}
+#groq span {
+  width: 25px;
+  height: 15px;
+  padding: 2px;
+  border-radius: 20px;
+  background: var(--faint);
+}
+#groq span::after {
+  display: block;
+  content: '';
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: white;
+}
+#groq[aria-checked='true'] span { background: var(--brand); }
+#groq[aria-checked='true'] span::after { transform: translateX(10px); }
+#privacy {
+  color: var(--sub);
+  font-size: 12px;
+  line-height: 1.5;
+  margin: 8px 2px 0;
+}
+@media (max-width: 420px) {
+  .tools { gap: 6px; }
+  #composer .scope { gap: 4px; padding: 0 6px; font-size: 12px; }
+  #groq { padding: 0 6px; font-size: 12px; }
+  #groq:not([hidden]) + #counter { font-size: 0; }
+  #privacy { font-size: 11px; }
+}
 #counter {
   margin-left: auto;
   font-size: 12px;

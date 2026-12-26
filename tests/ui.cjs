@@ -27,6 +27,10 @@ const assert = require('node:assert/strict')
           true,
         )
       await page.waitForSelector('.notice')
+      // 반복 UI 검사에서는 생성 API 사용량을 소모하지 않는다.
+      const groq = page.locator('#groq')
+      if (await groq.isVisible() && await groq.getAttribute('aria-checked') === 'true')
+        await groq.click()
       if (width === 1440) {
         await click('#status')
         await page.getByText('가장 최근 공지일').waitFor()

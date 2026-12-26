@@ -44,7 +44,27 @@ function dispatch(path, options) {
   })
 }
 
-export async function request(path, options) {
+async function serverAnswer(options) {
+  const host = 'https://kyurag.onrender.com'
+  // 무료 서버가 잠들었을 때 CORS 사전 요청이 먼저 실패하지 않도록 준비 상태를 확인한다.
+  const check = await fetch(host + '/health', { signal: options.signal, cache: 'no-store' })
+  if (!check.ok || (await check.json()).app !== 'KYURAG') throw Error('서버 준비 중')
+  const res = await fetch(host + '/chat', options)
+  if (!res.ok) throw Error('응답 실패')
+  const data = await res.json()
+  if (typeof data.answer !== 'string' || !Array.isArray(data.sources)) throw Error('응답 형식 오류')
+  return data
+}
+
+export async function request(path, options, useGroq = false) {
+  if (path === '/chat' && useGroq) {
+    try {
+      return await serverAnswer(options)
+    } catch {
+      const local = await dispatch(path, { body: options.body })
+      return { ...local, fallback: 'network' }
+    }
+  }
   if (path === '/health' || path === '/api/notices?limit=5') {
     startup ??= read('start.json').catch((e) => {
       startup = undefined

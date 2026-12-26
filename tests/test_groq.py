@@ -9,6 +9,19 @@ from kyurag.generation import Generator
 
 
 class Groq(TestCase):
+    def test_live_grade_excludes_fallback_or_absent_citations(self):
+        from kyurag.groq_eval import grade
+
+        case = ["공지", "신청 마감", "23", ["12월10일"]]
+        answer = {
+            "answer": "12월 10일",
+            "mode": "groq",
+            "sources": [{"id": "23", "quote": "신청은 12월 10일 마감"}],
+        }
+        self.assertTrue(grade(case, answer)["pass"])
+        self.assertFalse(grade(case, {**answer, "mode": "local"})["pass"])
+        self.assertFalse(grade(case, {**answer, "sources": [{"id": "23"}]})["pass"])
+
     def test_strict_quotes_math_and_mode(self):
         source = "신청 기간은 2026년 12월 10일까지입니다."
         doc = {

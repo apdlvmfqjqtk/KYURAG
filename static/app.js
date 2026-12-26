@@ -47,6 +47,23 @@ const storage = {
 let history = storage.read('history', [])
 let saved = storage.read('saved', [])
 const docs = new Map(saved.map((doc) => [doc.id, doc]))
+const cloud = document.documentElement.hasAttribute('data-pages') &&
+  location.origin === 'https://apdlvmfqjqtk.github.io' && location.pathname.startsWith('/KYURAG/')
+let useGroq = cloud && storage.read('groq', true) === true
+function showMode() {
+  $('#groq').hidden = !cloud
+  $('#groq').setAttribute('aria-checked', String(useGroq))
+  $('#privacy').hidden = !cloud
+  $('#privacy').textContent = useGroq
+    ? '질문과 관련 원문을 Groq에 보내요. 개인정보는 입력하지 마세요.'
+    : '이 브라우저에서만 검색해요. 질문을 서버에 보내지 않아요.'
+}
+$('#groq').onclick = () => {
+  useGroq = !useGroq
+  storage.write('groq', useGroq)
+  showMode()
+}
+showMode()
 
 function toast(text) {
   clearTimeout(toastTimer)
@@ -58,7 +75,7 @@ function toast(text) {
 async function api(path, options) {
   if (document.documentElement.hasAttribute('data-pages')) {
     const { request } = await import('./pages.js')
-    return request(path, options)
+    return request(path, options, useGroq)
   }
   const response = await fetch(path, options)
   if (!response.ok) throw new Error('자료를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.')
@@ -292,7 +309,7 @@ async function showInfo() {
   if (!meta) return
   const files = meta.materials || {}
   const pendingFiles = Object.values(files).reduce((a, b) => a + b, 0) - (files.indexed || 0)
-  const mode = meta.llm_mode === 'local' ? '로컬 원문 발췌' : esc(meta.model)
+  const mode = useGroq ? 'Groq · GPT-OSS 120B' : meta.llm_mode === 'local' ? '로컬 원문 발췌' : esc(meta.model)
   const needKey = meta.requested_provider === 'gemini' && meta.llm_mode === 'local'
   const { notice, guide, schedule } = meta.counts
   dialog(
@@ -303,11 +320,11 @@ async function showInfo() {
     <dt>월별 학사일정</dt><dd>${schedule}건</dd>
     <dt>검색 가능한 파일</dt><dd>${count(files.indexed || 0)}개</dd>
     <dt>미수집 · 추출 제외</dt><dd>${count(pendingFiles)}개</dd>
-    <dt>임베딩한 구간</dt><dd>${count(meta.vector_chunks || 0)}개</dd>
+    <dt>${meta.search === 'browser' ? '브라우저 임베딩 구간' : '임베딩한 구간'}</dt><dd>${count(meta.vector_chunks || 0)}개</dd>
     <dt>가장 최근 공지일</dt><dd>${dateText(meta.latest)}</dd>
-    <dt>검색 방식</dt><dd>${meta.search === 'browser' ? '키워드 · 관련 자료 E5' : meta.search === 'hybrid' ? '키워드 + E5 벡터' : '키워드'}</dd>
+    <dt>검색 방식</dt><dd>${useGroq || meta.search === 'hybrid' ? '키워드 + E5 벡터' : meta.search === 'browser' ? '키워드 · 관련 자료 E5' : '키워드'}</dd>
     <dt>답변 설정</dt><dd>${mode}</dd></dl>
-    <p>${meta.search === 'browser' ? '이 브라우저에서 원문을 검색해요. 질문을 외부 AI 서비스에 보내지 않아요. 관련 자료는 미리 계산한 E5 문서 유사도로 정렬해요.' : needKey ? 'Gemini API 키가 비어 있어 원문을 발췌해요. .env 파일에 키를 저장하면 다음 질문부터 적용돼요.' : meta.llm_mode !== 'local' ? '질문과 검색된 근거를 설정한 모델에 전송해요. 답변마다 실제 사용한 방식을 표시해요.' : '저장된 자료에서 관련 문장을 찾아 보여 드려요.'}</p></div>`,
+    <p>${useGroq ? '서버가 E5로 문단을 찾고 Groq가 답변을 작성해요. 인용문을 확인할 수 없거나 무료 한도에 도달하면 원문을 표시해요. Groq AI 스위치를 끄면 이 브라우저에서만 검색해요.' : meta.search === 'browser' ? '이 브라우저에서 원문을 검색해요. 질문을 외부 AI 서비스에 보내지 않아요. 관련 자료는 미리 계산한 E5 문서 유사도로 정렬해요.' : needKey ? 'Gemini API 키가 비어 있어 원문을 발췌해요. .env 파일에 키를 저장하면 다음 질문부터 적용돼요.' : meta.llm_mode !== 'local' ? '질문과 검색된 근거를 설정한 모델에 전송해요. 답변마다 실제 사용한 방식을 표시해요.' : '저장된 자료에서 관련 문장을 찾아 보여 드려요.'}</p></div>`,
   )
 }
 
@@ -403,6 +420,7 @@ function answerNote(result) {
     invalid_citation: '인용 검증 실패',
     credentials: '인증 실패',
     quota: '호출 한도 초과',
+    daily_quota: '일일 한도 도달',
     api_request: '요청 설정 오류',
     network: '연결 오류',
     model: '모델 설정 오류',
@@ -429,7 +447,7 @@ function renderMessages() {
           ? `<p>답변을 불러오지 못했어요.</p><button class="copy" data-retry="${i}">${icon('rotate-ccw')}다시 시도</button>`
           : '<p class="loading">자료에서 답을 찾고 있어요…</p>'
       return `<article><div class="question">${esc(question)}</div>
-      <div class="author"><img src="static/mark.svg" alt="">KYURAG<small>${result ? (result.mode === 'local' ? '원문 검색' : esc(result.mode)) : ''}</small></div>${content}</article>`
+      <div class="author"><img src="static/mark.svg" alt="">KYURAG<small>${result ? (result.mode === 'local' ? '원문 검색' : result.mode === 'groq' ? 'Groq AI' + (result.cached ? ' · 저장된 답변' : '') : esc(result.mode)) : ''}</small></div>${content}</article>`
     })
     .join('')
 }
@@ -452,12 +470,16 @@ async function ask(text, scope = $('#scope').value) {
   input.value = ''
   go('chat')
   resize()
+  $('#groq').disabled = true
+  const slow = setTimeout(() => {
+    if (active === chat && $('.loading')) $('.loading').textContent = '서버를 깨우고 있어요. 첫 질문은 1분 정도 걸릴 수 있어요.'
+  }, 7000)
   try {
     turn.result = await api('/chat', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ question, scope }),
-      signal: AbortSignal.timeout(35000),
+      signal: AbortSignal.timeout(useGroq ? 95000 : 35000),
     })
     if (active === chat || history.includes(chat)) {
       history = [chat, ...history.filter((x) => x !== chat)].slice(0, 30)
@@ -466,6 +488,8 @@ async function ask(text, scope = $('#scope').value) {
   } catch {
     turn.error = true
   } finally {
+    clearTimeout(slow)
+    $('#groq').disabled = false
     pending = false
     $('#send').disabled = false
     if (active === chat && view === 'chat') {

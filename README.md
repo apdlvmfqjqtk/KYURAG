@@ -1,15 +1,29 @@
 # KYURAG
 
-**[건양대 공지 검색 열기](https://apdlvmfqjqtk.github.io/KYURAG/)** · [웹 답변 평가](docs/pages-accuracy.md) · [성능 측정](docs/performance.md)
+**[건양대 공지 검색 열기](https://apdlvmfqjqtk.github.io/KYURAG/)** · [서버 상태](https://kyurag.onrender.com/health) · [브라우저 원문 검색 평가](docs/pages-accuracy.md) · [성능 측정](docs/performance.md)
 
 건양대학교 비공식 공지 검색 서비스입니다. 공지 1,694건과 학교 안내 274건, 월별 학사일정 36건을 담았습니다. 가장 최근 게시일은 2026년 12월 24일입니다. 실제 신청 전에 답변 아래의 학교 원문을 확인하세요.
 
 | 버전 | 검색과 답변 |
 | --- | --- |
-| 공개 웹사이트 | GitHub Pages에서 무료로 제공합니다. 브라우저 안에서 본문과 첨부파일을 검색하고 근거를 발췌합니다. 관련 자료는 미리 계산한 E5 문서 유사도로 정렬합니다. 질문이나 API 키를 서버에 보내지 않습니다. |
+| 공개 웹사이트 · Groq AI 켜기 | Render 서버가 키워드와 E5로 관련 문단을 찾습니다. Groq가 답변과 인용문을 생성하면 서버에서 원문과 날짜·숫자를 대조합니다. 연결이 안 되거나 검증에 실패하면 원문 검색 결과와 이유를 표시합니다. |
+| 공개 웹사이트 · Groq AI 끄기 | 브라우저 안에서 본문과 첨부파일을 검색하고 근거를 발췌합니다. 관련 자료는 미리 계산한 E5 문서 유사도로 정렬합니다. 질문을 서버에 보내지 않습니다. |
 | Python 서버 | BM25와 E5로 질문을 검색하고 선택한 생성 모델에 근거를 전달합니다. Gemini, Groq, Claude를 지원합니다. 키가 없으면 원문을 발췌합니다. |
 
-원본 [건양대 공지봇](https://github.com/2junmo1001/konyang-notice-chatbot)은 E5로 문서를 찾고 Groq 등으로 답변을 생성합니다. 이 저장소의 공개 웹사이트는 생성형 답변 없이 이용할 수 있습니다.
+원본 [건양대 공지봇](https://github.com/2junmo1001/konyang-notice-chatbot)처럼 Groq의 GPT-OSS 120B를 사용하도록 구성했습니다. 공개 사이트에서 Groq AI가 켜져 있으면 질문이 서버로 전송됩니다. 근거를 찾으면 질문과 검색한 구간을 Groq로 보냅니다. 개인정보는 입력하지 마세요. 답변에 표시된 ‘Groq AI’와 ‘원문 검색’으로 실제 응답 방식을 구별할 수 있습니다.
+
+### 공개 서버 운영과 실응답 평가
+
+[Render 무료 웹 서비스](https://render.com/docs/free)에 `Dockerfile.groq`를 배포합니다. `GROQ_API_KEY`는 Render 환경변수로만 입력합니다. 모델은 `openai/gpt-oss-120b`, 검색 방식은 `cloud`입니다. 서버가 절전 상태이면 첫 질문에 시간이 걸릴 수 있습니다. 같은 날 같은 질문과 근거에 대한 검증된 답을 메모리에서 재사용하며 AI 호출 시도는 서버 프로세스 기준 분당 8회, 24시간당 90회로 제한합니다. 서버 재시작 시 초기화되며 [Groq 계정 한도](https://console.groq.com/docs/rate-limits)도 별도로 적용됩니다.
+
+서버 상태에서 `llm_mode`가 `groq`인지 확인한 뒤 다음 명령을 사용합니다. 첫 명령은 실제 무료 호출량을 사용합니다. 중단 시 같은 명령에 `--resume`을 추가합니다. 결과는 `cache/live-groq.json`과 `cache/live-groq.md`에 기록됩니다. 사용자가 보는 사이트의 응답과 인용문은 두 번째 명령으로 검사합니다.
+
+```powershell
+python -m kyurag.groq_eval
+node tests/groq-ui.cjs
+```
+
+이 평가는 근거가 있는 52문항과 자료가 없는 8문항을 구분합니다. 근거가 있어도 원문 발췌로 전환되면 생성 실패로 집계합니다. 재사용한 답변은 새로 생성한 답변의 점수에서 제외합니다. 짧은 수치·날짜 검증으로 문장 전체의 사실성을 보장할 수 없습니다.
 
 ## 로컬 서버
 
@@ -141,7 +155,9 @@ macOS와 Linux에서는 위 경로의 `.venv\Scripts\python.exe`를 `.venv/bin/p
 
 ## 웹사이트 배포
 
-`main`에 푸시하면 [GitHub Actions](.github/workflows/pages.yml)가 공개용 자료를 검사하고 60문항을 다시 채점합니다. 필수 사실이 빠지거나 지정 출처 등 전체 기준에서 두 건 이상 실패하면 배포를 중단합니다. [GitHub Pages](https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages)에는 `_site`만 올라갑니다. 공개 버전은 브라우저에서 검색하므로 Python 서버와 생성 모델이 없어도 동작합니다. 학교 게시판을 실시간으로 조회하지 않으며, 자료를 갱신한 후 다시 배포해야 합니다.
+`main`에 푸시하면 [GitHub Actions](.github/workflows/pages.yml)가 공개 자료를 검사하고 브라우저 원문 검색 60문항을 다시 채점합니다. 필수 사실이 빠지거나 지정 출처 등 전체 기준에서 두 건 이상 실패하면 배포를 중단합니다. [GitHub Pages](https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages)에는 `_site`만 올라갑니다. 학교 게시판을 실시간으로 조회하지 않으며, 자료를 갱신한 후 다시 배포해야 합니다.
+
+자료 갱신 시 아래 공개용 벡터 생성 후 `python -m kyurag.cloud export`로 서버용 `data/passages.e5`도 갱신합니다. 공개본으로 만든 벡터만 포함하며 변경된 문단의 색인이 누락되면 빌드가 실패합니다. Render 서버는 별도 수동 배포로 운영합니다. 무료 서버 전용 이미지에서는 SentencePiece로 질문을 토큰화하고 ONNX로 임베딩을 계산합니다. 공개 문단 벡터는 16비트 부동소수점으로 저장합니다.
 
 ```powershell
 python -m kyurag.pages
