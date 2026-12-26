@@ -44,11 +44,23 @@ function dispatch(path, options) {
   })
 }
 
-async function serverAnswer(options) {
-  const host = 'https://kyurag.onrender.com'
+const host = 'https://kyurag.onrender.com'
+let checking
+function probe(observe) {
+  checking ??= fetch(host + '/health', { signal: AbortSignal.timeout(65000), cache: 'no-store' })
+    .then(async (response) => {
+      if (!response.ok) throw Error('서버 준비 중')
+      const info = await response.json()
+      if (info.app !== 'KYURAG') throw Error('서버 확인 필요')
+      observe(info)
+    })
+    .finally(() => { checking = undefined })
+  return checking
+}
+
+async function serverAnswer(options, observe) {
   // 무료 서버가 잠들었을 때 CORS 사전 요청이 먼저 실패하지 않도록 준비 상태를 확인한다.
-  const check = await fetch(host + '/health', { signal: options.signal, cache: 'no-store' })
-  if (!check.ok || (await check.json()).app !== 'KYURAG') throw Error('서버 준비 중')
+  await probe(observe)
   const res = await fetch(host + '/chat', options)
   if (!res.ok) throw Error('응답 실패')
   const data = await res.json()
@@ -56,11 +68,13 @@ async function serverAnswer(options) {
   return data
 }
 
-export async function request(path, options, useGroq = false) {
-  if (path === '/chat' && useGroq) {
+export async function request(path, options, useServer = false, observe = () => {}) {
+  if (useServer && path === '/health') probe(observe).catch(() => observe(null))
+  if (path === '/chat' && useServer) {
     try {
-      return await serverAnswer(options)
+      return await serverAnswer(options, observe)
     } catch {
+      observe(null)
       const local = await dispatch(path, { body: options.body })
       return { ...local, fallback: 'network' }
     }

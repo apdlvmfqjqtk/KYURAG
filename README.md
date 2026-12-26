@@ -1,16 +1,18 @@
 # KYURAG
 
-**[건양대 공지 검색 열기](https://apdlvmfqjqtk.github.io/KYURAG/)** · [서버 상태](https://kyurag.onrender.com/health) · [브라우저 원문 검색 평가](docs/pages-accuracy.md) · [성능 측정](docs/performance.md)
+**[건양대 공지 검색 열기](https://apdlvmfqjqtk.github.io/KYURAG/)** · [서버 상태](https://kyurag.onrender.com/health) · [서버 검색 평가](docs/render-retrieval.md) · [브라우저 검색 평가](docs/pages-accuracy.md) · [성능 측정](docs/performance.md)
 
 건양대학교 비공식 공지 검색 서비스입니다. 공지 1,694건과 학교 안내 274건, 월별 학사일정 36건을 담았습니다. 가장 최근 게시일은 2026년 12월 24일입니다. 실제 신청 전에 답변 아래의 학교 원문을 확인하세요.
 
 | 버전 | 검색과 답변 |
 | --- | --- |
-| 공개 웹사이트 · Groq AI 켜기 | Render 서버가 키워드와 E5로 관련 문단을 찾습니다. Groq가 답변과 인용문을 생성하면 서버에서 원문과 날짜·숫자를 대조합니다. 연결이 안 되거나 검증에 실패하면 원문 검색 결과와 이유를 표시합니다. |
-| 공개 웹사이트 · Groq AI 끄기 | 브라우저 안에서 본문과 첨부파일을 검색하고 근거를 발췌합니다. 관련 자료는 미리 계산한 E5 문서 유사도로 정렬합니다. 질문을 서버에 보내지 않습니다. |
+| 공개 웹사이트 · 서버 검색 켜기 | Render 서버가 키워드와 E5로 관련 문단을 찾습니다. 키가 설정되면 Groq가 답변과 인용문을 생성하고 서버에서 원문과 날짜·숫자를 대조합니다. 연결이 안 되거나 검증에 실패하면 원문 검색 결과와 이유를 표시합니다. |
+| 공개 웹사이트 · 서버 검색 끄기 | 브라우저 안에서 본문과 첨부파일을 검색하고 근거를 발췌합니다. 관련 자료는 미리 계산한 E5 문서 유사도로 정렬합니다. 질문을 서버에 보내지 않습니다. |
 | Python 서버 | BM25와 E5로 질문을 검색하고 선택한 생성 모델에 근거를 전달합니다. Gemini, Groq, Claude를 지원합니다. 키가 없으면 원문을 발췌합니다. |
 
-원본 [건양대 공지봇](https://github.com/2junmo1001/konyang-notice-chatbot)처럼 Groq의 GPT-OSS 120B를 사용하도록 구성했습니다. 공개 사이트에서 Groq AI가 켜져 있으면 질문이 서버로 전송됩니다. 근거를 찾으면 질문과 검색한 구간을 Groq로 보냅니다. 개인정보는 입력하지 마세요. 답변에 표시된 ‘Groq AI’와 ‘원문 검색’으로 실제 응답 방식을 구별할 수 있습니다.
+원본 [건양대 공지봇](https://github.com/2junmo1001/konyang-notice-chatbot)처럼 Groq의 GPT-OSS 120B를 사용하도록 구성했습니다. 스위치가 켜져 있으면 질문이 서버로 전송됩니다. ‘E5 검색’은 원문을 발췌하며 ‘Groq AI’는 질문과 검색한 구간을 Groq로 보내 답변을 생성합니다. 개인정보는 입력하지 마세요. 실제 응답 방식은 각 답변 상단에서 확인할 수 있습니다.
+
+2026년 12월 27일에 공개 웹 입력창으로 60개 질문을 보냈습니다. **서버 검색**은 근거가 있는 52문항에서 지정한 출처와 필수 표현이 일치했고 나머지 8문항은 답변을 보류했습니다. Groq 키가 설정되지 않아 생성 답변 점수는 미측정입니다. 이 조건에서만 `node tests/render-eval.cjs`, `python -m tests.grade_browser --render --report docs/render-retrieval.md` 순서로 재현할 수 있습니다.
 
 ### 공개 서버 운영과 실응답 평가
 

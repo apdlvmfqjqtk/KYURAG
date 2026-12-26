@@ -49,12 +49,12 @@ def tally(results):
     )
 
 
-def write_report(results, search, provider, model, path):
+def write_report(results, search, provider, model, path, *, today=TODAY, note=None):
     positive = [r for r in results if r["expected"]]
     lines = [
         "# KYURAG 답변 점검",
         "",
-        f"기준일 {TODAY} · 검색 {search} · 응답 {model or '로컬 원문 발췌'}",
+        f"기준일 {today} · 검색 {search} · 응답 {model or '로컬 원문 발췌'}",
         "",
         f"**전체 {tally(results)}** · 답이 있는 질문 {tally(positive)} · 첫 출처 일치 {sum(r['source'] for r in positive)}/{len(positive)}",
         "",
@@ -72,7 +72,7 @@ def write_report(results, search, provider, model, path):
             ]
         )
     else:
-        lines.extend(["Gemini 실측은 이 결과에 포함되지 않는다.", ""])
+        lines.extend([note or "Gemini 실측은 이 결과에 포함되지 않는다.", ""])
     for label in dict.fromkeys(r["set"] for r in results):
         lines.append(f"- {label} {tally([r for r in results if r['set'] == label])}")
     lines.extend(["", "### 자료별 결과", ""])

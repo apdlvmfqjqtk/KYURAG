@@ -48,6 +48,7 @@ const offline = process.argv.includes('--offline') || preview
         if (!offline) {
           const result = await (await reply).json()
           assert.equal(result.mode,'groq',result.fallback)
+          assert.equal(await page.locator('#server-label').innerText(), 'Groq AI')
           assert.ok(result.sources[0].quote)
           assert.equal(await page.locator('.answer').first().innerText(), result.answer)
           assert.match(await page.locator('.author small').first().innerText(), /Groq AI/)
